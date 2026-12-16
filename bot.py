@@ -132,42 +132,49 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
                     print("--> SUCESSO: Modal de início confirmado!")
 
             elif acao == "stop":
-                print("5. Procurando botão de Pause pelo SVG laranja (#DF911D)...")
+            print("5. Procurando botão de Pause...")
+            seletor_pause = page.locator(
+                'button[title*="Pausar"], [aria-label*="Pausar"], button:has-text("Pausar")'
+            ).first
+            clicado_pause = False
 
-                seletor_svg_pause = page.locator('//*[name()="svg"]/*[name()="circle" and @fill="#DF911D"]/.. | //*[name()="svg"]/*[name()="path" and @stroke="#DF911D"]/..').first
-
-                clicado_pause = False
-                if seletor_svg_pause.is_visible(timeout=5000):
-                    seletor_svg_pause.click(force=True)
-                    print("   --> Clique direto no SVG laranja efetuado!")
-                    clicado_pause = True
-                else:
-                    print("   --> Buscando SVG laranja via injeção JavaScript DOM...")
-                    clicado_pause = page.evaluate("""
-                        () => {
-                            const svgs = Array.from(document.querySelectorAll('svg'));
-                            const target = svgs.find(s => s.outerHTML.includes('#DF911D') || s.outerHTML.includes('clip0_7596'));
-                            if (target) {
-                                const clickable = target.closest('button') || target.closest('div') || target;
-                                clickable.click();
-                                return true;
-                            }
-                            return false;
+            if seletor_pause.is_visible(timeout=5000):
+                seletor_pause.click(force=True)
+                print("   --> Clique direto no botão de Pause efetuado!")
+                clicado_pause = True
+            else:
+                print("   --> Buscando botão de Pause via injeção JavaScript DOM...")
+                clicado_pause = page.evaluate("""
+                    () => {
+                        const elementos = Array.from(document.querySelectorAll('button, [role="button"], div, span'));
+                        const target = elementos.find(el => {
+                            const title = el.getAttribute('title') || '';
+                            const aria = el.getAttribute('aria-label') || '';
+                            return title.includes('Pausar') || aria.includes('Pausar');
+                        });
+                        if (target) {
+                            const clickable = target.closest('button') || target;
+                            clickable.click();
+                            return true;
                         }
-                    """)
-                    if clicado_pause:
-                        print("   --> Clique via script injetado no SVG laranja executado!")
-
+                        return false;
+                    }
+                """)
                 if clicado_pause:
-                    page.wait_for_timeout(2000)
-                    btn_confirmar_stop = page.locator('button:has-text("Sim, pausar esta transmissão"), button:has-text("Sim, pausar"), button:has-text("Pausar")').last
-                    if btn_confirmar_stop.is_visible(timeout=5000):
-                        btn_confirmar_stop.click(force=True)
-                        print("--> SUCESSO: Modal de pausa confirmado com sucesso!")
-                    else:
-                        print("--> SUCESSO: Comando de pausa enviado (modal não exigido ou auto-fechado).")
+                    print("   --> Clique via script injetado no botão de Pause executado!")
+
+            if clicado_pause:
+                page.wait_for_timeout(2000)
+                btn_confirmar_stop = page.locator(
+                    'button:has-text("Sim, pausar esta transmissão"), button:has-text("Sim, pausar"), button:has-text("Pausar")'
+                ).last
+                if btn_confirmar_stop.is_visible(timeout=5000):
+                    btn_confirmar_stop.click(force=True)
+                    print("--> SUCESSO: Modal de pausa confirmado com sucesso!")
                 else:
-                    print("--> AVISO: Botão laranja de Pause não localizado. A transmissão já pode estar pausada.")
+                    print("--> SUCESSO: Comando de pausa enviado (modal não exigido ou auto-fechado).")
+            else:
+                print("--> AVISO: Botão de Pause não localizado. A transmissão já pode estar pausada.")
 
             page.wait_for_timeout(4000)
 
