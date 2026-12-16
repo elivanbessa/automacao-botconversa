@@ -50,7 +50,7 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
         acao = determinar_acao_automatica(hora_inicio, hora_pausa)
         print(f"Ação automática definida: '{acao.upper()}'")
 
-    # --- LÓGICA DE SEGURANÇA MELHORADA ---
+    # --- LÓGICA DE SEGURANÇA ---
     # Se a ação for STOP (horário limite passou), sempre executa a pausa
     # Só bloqueia por dia quando a intenção for START
     if acao == "start" and not forcar and not dia_permitido(regra_dias):
@@ -184,16 +184,23 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
 
                 if clicado_pause:
                     page.wait_for_timeout(2000)
-                    btn_confirmar_stop = page.locator(
-                        'button:has-text("Sim, pausar esta transmissão"), '
-                        'button:has-text("Sim, pausar"), '
-                        'button:has-text("Pausar")'
-                    ).last
+
+                    # Seletor mais direto e confiável pelo texto exato
+                    btn_confirmar_stop = page.locator("text='Sim, pausar esta transmissão'")
+                    
                     if btn_confirmar_stop.is_visible(timeout=5000):
                         btn_confirmar_stop.click(force=True)
                         print("--> SUCESSO: Modal de pausa confirmado com sucesso!")
                     else:
-                        print("--> SUCESSO: Comando de pausa enviado (modal não exigido ou auto-fechado).")
+                        # Fallback caso o texto mude ligeiramente
+                        btn_confirmar_stop_fallback = page.locator(
+                            'button:has-text("Sim, pausar"), button:has-text("Pausar")'
+                        ).last
+                        if btn_confirmar_stop_fallback.is_visible(timeout=3000):
+                            btn_confirmar_stop_fallback.click(force=True)
+                            print("--> SUCESSO: Modal de pausa confirmado (fallback)!")
+                        else:
+                            print("--> SUCESSO: Comando de pausa enviado (modal não exigido ou auto-fechado).")
 
             else:
                 print(f"Ação desconhecida: '{acao}'. Nenhuma ação de play/pause executada.")
