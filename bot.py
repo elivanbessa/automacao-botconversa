@@ -4,6 +4,7 @@ import datetime
 import traceback
 from playwright.sync_api import sync_playwright
 
+
 def dia_permitido(regra_dias):
     agora_utc = datetime.datetime.now(datetime.timezone.utc)
     agora_br = agora_utc - datetime.timedelta(hours=3)
@@ -19,6 +20,7 @@ def dia_permitido(regra_dias):
         return True
 
     return False
+
 
 def determinar_acao_automatica(hora_inicio, hora_pausa):
     agora_utc = datetime.datetime.now(datetime.timezone.utc)
@@ -36,10 +38,12 @@ def determinar_acao_automatica(hora_inicio, hora_pausa):
         else:
             return "stop"
     else:
+        # Exemplo: inicia às 22h e pausa às 06h
         if hora_atual >= int_inicio or hora_atual < int_pausa:
             return "start"
         else:
             return "stop"
+
 
 def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", hora_pausa="18"):
     if acao == "auto":
@@ -100,7 +104,10 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
             if acao == "start":
                 print("5. Procurando botão de Play pelo SVG verde (#54C21F)...")
 
-                seletor_svg_play = page.locator('//*[name()="svg"]/*[name()="circle" and @fill="#54C21F"]/.. | //*[name()="svg"]/*[name()="path" and @fill="#54C21F"]/..').first
+                seletor_svg_play = page.locator(
+                    '//*[name()="svg"]/*[name()="circle" and @fill="#54C21F"]/.. | '
+                    '//*[name()="svg"]/*[name()="path" and @fill="#54C21F"]/..'
+                ).first
 
                 if seletor_svg_play.is_visible(timeout=5000):
                     seletor_svg_play.click(force=True)
@@ -126,55 +133,62 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
 
                 page.wait_for_timeout(2000)
 
-                btn_confirmar_play = page.locator('button:has-text("Sim"), button:has-text("Iniciar"), button:has-text("Continuar")').last
+                btn_confirmar_play = page.locator(
+                    'button:has-text("Sim"), button:has-text("Iniciar"), button:has-text("Continuar")'
+                ).last
                 if btn_confirmar_play.is_visible(timeout=3000):
                     btn_confirmar_play.click(force=True)
                     print("--> SUCESSO: Modal de início confirmado!")
 
             elif acao == "stop":
-            print("5. Procurando botão de Pause...")
-            seletor_pause = page.locator(
-                'button[title*="Pausar"], [aria-label*="Pausar"], button:has-text("Pausar")'
-            ).first
-            clicado_pause = False
+                print("5. Procurando botão de Pause...")
+                seletor_pause = page.locator(
+                    'button[title*="Pausar"], [aria-label*="Pausar"], button:has-text("Pausar")'
+                ).first
+                clicado_pause = False
 
-            if seletor_pause.is_visible(timeout=5000):
-                seletor_pause.click(force=True)
-                print("   --> Clique direto no botão de Pause efetuado!")
-                clicado_pause = True
-            else:
-                print("   --> Buscando botão de Pause via injeção JavaScript DOM...")
-                clicado_pause = page.evaluate("""
-                    () => {
-                        const elementos = Array.from(document.querySelectorAll('button, [role="button"], div, span'));
-                        const target = elementos.find(el => {
-                            const title = el.getAttribute('title') || '';
-                            const aria = el.getAttribute('aria-label') || '';
-                            return title.includes('Pausar') || aria.includes('Pausar');
-                        });
-                        if (target) {
-                            const clickable = target.closest('button') || target;
-                            clickable.click();
-                            return true;
-                        }
-                        return false;
-                    }
-                """)
-                if clicado_pause:
-                    print("   --> Clique via script injetado no botão de Pause executado!")
-
-            if clicado_pause:
-                page.wait_for_timeout(2000)
-                btn_confirmar_stop = page.locator(
-                    'button:has-text("Sim, pausar esta transmissão"), button:has-text("Sim, pausar"), button:has-text("Pausar")'
-                ).last
-                if btn_confirmar_stop.is_visible(timeout=5000):
-                    btn_confirmar_stop.click(force=True)
-                    print("--> SUCESSO: Modal de pausa confirmado com sucesso!")
+                if seletor_pause.is_visible(timeout=5000):
+                    seletor_pause.click(force=True)
+                    print("   --> Clique direto no botão de Pause efetuado!")
+                    clicado_pause = True
                 else:
-                    print("--> SUCESSO: Comando de pausa enviado (modal não exigido ou auto-fechado).")
+                    print("   --> Buscando botão de Pause via injeção JavaScript DOM...")
+                    clicado_pause = page.evaluate("""
+                        () => {
+                            const elementos = Array.from(document.querySelectorAll('button, [role="button"], div, span'));
+                            const target = elementos.find(el => {
+                                const title = el.getAttribute('title') || '';
+                                const aria = el.getAttribute('aria-label') || '';
+                                return title.includes('Pausar') || aria.includes('Pausar');
+                            });
+                            if (target) {
+                                const clickable = target.closest('button') || target;
+                                clickable.click();
+                                return true;
+                            }
+                            return false;
+                        }
+                    """)
+                    if clicado_pause:
+                        print("   --> Clique via script injetado no botão de Pause executado!")
+
+                if clicado_pause:
+                    page.wait_for_timeout(2000)
+                    btn_confirmar_stop = page.locator(
+                        'button:has-text("Sim, pausar esta transmissão"), '
+                        'button:has-text("Sim, pausar"), '
+                        'button:has-text("Pausar")'
+                    ).last
+                    if btn_confirmar_stop.is_visible(timeout=5000):
+                        btn_confirmar_stop.click(force=True)
+                        print("--> SUCESSO: Modal de pausa confirmado com sucesso!")
+                    else:
+                        print("--> SUCESSO: Comando de pausa enviado (modal não exigido ou auto-fechado).")
+                else:
+                    print("--> AVISO: Botão de Pause não localizado. A transmissão já pode estar pausada.")
+
             else:
-                print("--> AVISO: Botão de Pause não localizado. A transmissão já pode estar pausada.")
+                print(f"Ação desconhecida: '{acao}'. Nenhuma ação de play/pause executada.")
 
             page.wait_for_timeout(4000)
 
@@ -186,6 +200,7 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
             sys.exit(1)
         finally:
             browser.close()
+
 
 if __name__ == "__main__":
     acao = sys.argv[1] if len(sys.argv) > 1 else "auto"
