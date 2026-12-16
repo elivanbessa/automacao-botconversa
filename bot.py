@@ -50,9 +50,15 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
         acao = determinar_acao_automatica(hora_inicio, hora_pausa)
         print(f"Ação automática definida: '{acao.upper()}'")
 
-    if not forcar and not dia_permitido(regra_dias):
-        print(f"Hoje não é um dia permitido ({regra_dias}). Execução interrompida.")
+    # --- LÓGICA DE SEGURANÇA MELHORADA ---
+    # Se a ação for STOP (horário limite passou), sempre executa a pausa
+    # Só bloqueia por dia quando a intenção for START
+    if acao == "start" and not forcar and not dia_permitido(regra_dias):
+        print(f"Hoje não é um dia permitido ({regra_dias}). Não vou iniciar a transmissão.")
         return
+
+    if acao == "stop":
+        print("Horário fora do período permitido. Vou garantir que a transmissão esteja pausada.")
 
     email = os.environ.get("BOT_EMAIL")
     senha = os.environ.get("BOT_SENHA")
@@ -143,7 +149,6 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
             elif acao == "stop":
                 print("5. Procurando botão de Pause pelo SVG laranja (#DF911D)...")
 
-                # Seletor XPath focado no círculo laranja do botão de pausa
                 seletor_svg_pause = page.locator(
                     '//*[name()="svg"]/*[name()="g"]/*[name()="circle" and @fill="#DF911D"]/../.. | '
                     '//*[name()="svg"]/*[name()="circle" and @fill="#DF911D"]/..'
@@ -179,7 +184,6 @@ def executar_bot(acao, regra_dias="seg_a_sab", forcar=False, hora_inicio="08", h
 
                 if clicado_pause:
                     page.wait_for_timeout(2000)
-                    # Confirmação do modal de pausa
                     btn_confirmar_stop = page.locator(
                         'button:has-text("Sim, pausar esta transmissão"), '
                         'button:has-text("Sim, pausar"), '
